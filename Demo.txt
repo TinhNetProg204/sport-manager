@@ -1,0 +1,18 @@
+Các tải khoản demo đã tạo:
+(Mật khẩu của admin tạo cho sẽ mặc định 123. Người nhận mật khẩu sẽ tự đổi)
+1.Tài khoản dành cho "Ban tổ chức":
+Tài khoản: fustal.tphcm_btc
+Mật khẩu: 123
+2. Tài khoản dành cho "Nhân viên vận hành"
+Tài khoản: fustal.tphcm_nvvh
+Mật khẩu: 123
+3. Tài khoản dành cho "Huấn luyện viên các đội"
+- VLU (HLV_vlu\123)
+- HUTECH (HLV_hutech\123)
+- HUB (HLV_hub\123)
+- BKU (HLV_bku\123)
+4. Tài khoản dành cho "Vận động viên"
+a. Đại học Văn Lang (VLU)
+- Phạm Công Vinh (VLU_pcv\123)
+- Trần Hữu Tính (VLU_tht\123)
+- Nguyễn Khắc Thượng (VLU_nkt\123)

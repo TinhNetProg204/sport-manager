@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Sport Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: #334155; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .hidden { display: none !important; }
+        
+        nav { background: #1e293b; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; color: white; }
+        .nav-links button { background: none; border: none; color: #94a3b8; padding: 0.5rem 1rem; cursor: pointer; font-weight: 600; }
+        .nav-links button.active { color: white; border-bottom: 2px solid white; }
+
+        .card { background: var(--card); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; color: white; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+        .btn-blue { background: #3b82f6; } .btn-green { background: #22c55e; } .btn-red { background: #ef4444; } .btn-gray { background: #64748b; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        
+        /* Bracket Styles */
+        .bracket-scroll { overflow-x: auto; padding: 20px 0; }
+        .bracket-container { display: flex; gap: 40px; min-width: 600px; justify-content: center; }
+        .round { display: flex; flex-direction: column; justify-content: space-around; gap: 20px; }
+        .match-card { background: white; border: 1px solid #cbd5e1; padding: 10px; border-radius: 8px; width: 180px; text-align: center; position: relative; }
+        .match-card.finished .team-winner { color: #22c55e; font-weight: bold; }
+        .round:not(:last-child) .match-card::after { content: ''; position: absolute; right: -20px; top: 50%; width: 20px; height: 2px; background: #cbd5e1; }
+        
+        .status-LIVE { color: red; font-weight: bold; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div style="font-weight:bold; font-size:1.2rem;">⚽ SPORT PRO</div>
+        <div class="nav-links">
+            <button onclick="switchTab('home')" id="tab-home">Trang Chủ</button>
+            <button onclick="switchTab('bracket')" id="tab-bracket">🏆 Sơ Đồ</button>
+            <button onclick="switchTab('tournament')" id="tab-tournament" class="hidden">Quản Lý Giải</button>
+            <span id="user-info" style="margin-left: 20px; font-size: 0.9rem; color: #fbbf24;"></span>
+            <button onclick="toggleLogin()" id="btn-auth" style="color: #60a5fa;">Đăng Nhập</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <div id="view-login" class="card hidden" style="max-width: 400px; margin: 50px auto; text-align: center;">
+            <h3>Đăng Nhập</h3>
+            <input type="text" id="u-in" placeholder="Username" style="width:100%; padding:10px; margin-bottom:10px;">
+            <input type="password" id="p-in" placeholder="Password" style="width:100%; padding:10px; margin-bottom:10px;">
+            <button class="btn btn-blue" style="width:100%" onclick="login()">Đăng Nhập</button>
+            <p style="margin-top:10px; cursor:pointer; color:#3b82f6;" onclick="document.getElementById('view-login').classList.add('hidden')">Đóng (Xem với tư cách Khách)</p>
+        </div>
+
+        <div id="view-home">
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                <div class="card">
+                    <h3>📅 Lịch Thi Đấu</h3>
+                    <table id="match-table"></table>
+                </div>
+                <div class="card">
+                    <h3>📊 Bảng Xếp Hạng</h3>
+                    <table id="standings-table"></table>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-bracket" class="hidden">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3>🏆 Sơ Đồ Thi Đấu</h3>
+                    
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <label>Chọn Giải:</label>
+                        <select id="tour-select" onchange="loadBracket()" style="padding: 5px;"></select>
+                    </div>
+
+                    <div id="bracket-admin" class="hidden">
+                        <button class="btn btn-blue" onclick="createSemis()">+ Bán Kết</button>
+                        <button class="btn btn-blue" onclick="createFinal()">+ Chung Kết</button>
+                        <button class="btn btn-red" onclick="closeTour()">Bế Mạc Giải</button>
+                    </div>
+                </div>
+                <div class="bracket-scroll">
+                    <div class="bracket-container" id="bracket-area"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-tournament" class="hidden">
+            <div class="card">
+                <h3>Quản Lý Giải Đấu</h3>
+                <div style="display:flex; gap:10px; margin-bottom:20px;">
+                    <input id="new-tour-name" placeholder="Tên giải mới..." style="padding:8px;">
+                    <button class="btn btn-green" onclick="createTour()">Tạo Giải</button>
+                </div>
+                <table id="tour-table"></table>
+            </div>
+            <div class="card">
+                <h3>Admin: Tạo User</h3>
+                <input id="new-u" placeholder="User" style="padding:8px;"> 
+                <select id="new-r" style="padding:8px;"><option value="STAFF">Nhân viên</option><option value="COACH">HLV</option></select>
+                <button class="btn btn-blue" onclick="createUser()">Tạo</button>
+            </div>
+        </div>
+
+        <div id="live-modal" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:flex; justify-content:center; align-items:center; z-index:99;">
+            <div class="card" style="width:800px; max-width:95%;">
+                <div style="text-align:right;"><button onclick="closeLive()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#94a3b8;">&times;</button></div>
+                <h2 id="live-teams" style="text-align:center;"></h2>
+                <h1 style="text-align:center; font-size:3rem; margin:10px 0;"><span id="sc1">0</span> - <span id="sc2">0</span></h1>
+                
+                <div id="staff-controls" class="hidden" style="text-align:center; border-top:1px solid #eee; padding-top:15px;">
+                    <button class="btn btn-blue" onclick="score(1,0)">+1 Home</button>
+                    <button class="btn btn-blue" onclick="score(0,1)">+1 Away</button>
+                    <button class="btn btn-red" onclick="finishMatch()">🏁 Kết Thúc</button>
+                </div>
+
+                <div id="chat-box" style="height:200px; overflow-y:auto; background:#f1f5f9; padding:10px; margin-top:20px; border-radius:8px;"></div>
+                <div style="display:flex; margin-top:10px; gap:10px;">
+                    <input id="chat-msg" style="flex:1; padding:8px;" placeholder="Bình luận...">
+                    <button class="btn btn-green" onclick="sendChat()">Gửi</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        
+        // --- SỬA LỖI ĐÁ TÀI KHOẢN: Dùng sessionStorage ---
+        let TOKEN = sessionStorage.getItem('token');
+        let USER = sessionStorage.getItem('user') ? JSON.parse(sessionStorage.getItem('user')) : null;
+        
+        let CUR_MATCH = null;
+        let TOURS = [];
+
+        window.onload = () => { initUI(); loadHome(); };
+
+        function initUI() {
+            if(USER) {
+                document.getElementById('user-info').innerText = `Hi, ${USER.fullName} (${USER.role})`;
+                document.getElementById('btn-auth').innerText = "Đăng Xuất";
+                document.getElementById('btn-auth').onclick = logout;
+                
+                if(['ADMIN','ORGANIZER'].includes(USER.role)) {
+                    document.getElementById('tab-tournament').classList.remove('hidden');
+                    document.getElementById('bracket-admin').classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('user-info').innerText = "";
+                document.getElementById('btn-auth').innerText = "Đăng Nhập";
+                document.getElementById('btn-auth').onclick = toggleLogin;
+            }
+        }
+
+        function toggleLogin() {
+            document.getElementById('view-login').classList.toggle('hidden');
+        }
+
+        async function login() {
+            const u = document.getElementById('u-in').value;
+            const p = document.getElementById('p-in').value;
+            
+            const res = await fetch('/api/auth/login', {
+                method:'POST', 
+                headers:{'Content-Type':'application/json'}, 
+                body:JSON.stringify({username:u, password:p})
+            });
+            const data = await res.json();
+            
+            if(res.ok) {
+                // --- LƯU VÀO SESSION STORAGE ---
+                sessionStorage.setItem('token', data.token); 
+                sessionStorage.setItem('user', JSON.stringify(data));
+                TOKEN = data.token; 
+                USER = data;
+                location.reload(); 
+            } else {
+                alert(data.message);
+            }
+        }
+
+        function logout() { 
+            sessionStorage.clear(); 
+            location.reload(); 
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(t) {
+            ['home','bracket','tournament'].forEach(x => {
+                document.getElementById(`view-${x}`).classList.add('hidden');
+                document.getElementById(`tab-${x}`).classList.remove('active');
+            });
+            document.getElementById(`view-${t}`).classList.remove('hidden');
+            document.getElementById(`tab-${t}`).classList.add('active');
+
+            if(t === 'home') loadHome();
+            if(t === 'bracket') loadBracketData();
+            if(t === 'tournament') loadTourTable();
+        }
+
+        // --- DATA LOADERS ---
+        async function loadHome() {
+            const m = await (await fetch('/api/matches')).json();
+            const tbl = document.getElementById('match-table'); tbl.innerHTML='';
+            m.forEach(x => {
+                let st = x.status==='LIVE' ? '<span class="status-LIVE">LIVE</span>' : x.status;
+                tbl.innerHTML+=`<tr><td>${x.team1.name} vs ${x.team2.name}<br><small>${x.stage}</small></td><td>${x.score.team1}-${x.score.team2}</td><td>${st}</td><td><button class="btn btn-blue" onclick="watch('${x._id}')">Xem</button></td></tr>`;
+            });
+
+            const s = await (await fetch('/api/standings')).json();
+            const stbl = document.getElementById('standings-table'); stbl.innerHTML='<tr><th>Đội</th><th>Điểm</th><th>HS</th></tr>';
+            s.forEach(x => stbl.innerHTML+=`<tr><td>${x.name}</td><td>${x.points}</td><td>${x.gd}</td></tr>`);
+        }
+
+        async function loadBracketData() {
+            const tours = await (await fetch('/api/tournaments')).json();
+            const sel = document.getElementById('tour-select');
+            
+            if(sel.options.length === 0) {
+                sel.innerHTML = '';
+                tours.forEach(t => {
+                    let lbl = t.status === 'FINISHED' ? `[Lịch sử] ${t.name}` : `[Đang đá] ${t.name}`;
+                    sel.innerHTML += `<option value="${t._id}">${lbl}</option>`;
+                });
+            }
+            loadBracket();
+        }
+
+        async function loadBracket() {
+            const m = await (await fetch('/api/matches')).json();
+            const semis = m.filter(x => x.stage === 'SEMI');
+            const final = m.filter(x => x.stage === 'FINAL');
+            const area = document.getElementById('bracket-area');
+
+            if(semis.length === 0) { area.innerHTML = '<p>Chưa có vòng Knockout cho giải này.</p>'; return; }
+
+            let html = '<div class="round"><h4>Bán Kết</h4>';
+            semis.forEach(x => html += card(x));
+            html += '</div>';
+
+            if(final.length > 0) {
+                html += '<div class="round"><h4>Chung Kết</h4>';
+                final.forEach(x => html += card(x));
+                html += '</div>';
+            }
+            area.innerHTML = html;
+        }
+
+        function card(m) {
+            let c1 = '', c2 = '';
+            if(m.status === 'FINISHED') {
+                if(m.score.team1 > m.score.team2) c1 = 'team-winner';
+                else c2 = 'team-winner';
+            }
+            return `<div class="match-card ${m.status === 'FINISHED' ? 'finished' : ''}">
+                <div class="${c1}">${m.team1?.name} (${m.score.team1})</div>
+                <small>VS</small>
+                <div class="${c2}">${m.team2?.name} (${m.score.team2})</div>
+                <button class="btn btn-gray" style="margin-top:5px; padding:2px 5px; font-size:0.7rem;" onclick="watch('${m._id}')">Xem</button>
+            </div>`;
+        }
+
+        // --- MATCH CONTROLS ---
+        async function watch(id) {
+            CUR_MATCH = id; socket.emit('join', id);
+            document.getElementById('live-modal').classList.remove('hidden');
+            const m = (await (await fetch('/api/matches')).json()).find(x => x._id === id);
+            document.getElementById('live-teams').innerText = `${m.team1.name} vs ${m.team2.name}`;
+            document.getElementById('sc1').innerText = m.score.team1;
+            document.getElementById('sc2').innerText = m.score.team2;
+            document.getElementById('chat-box').innerHTML = '';
+
+            const ctrls = document.getElementById('staff-controls');
+            if(USER && ['ADMIN','STAFF'].includes(USER.role)) ctrls.classList.remove('hidden');
+            else ctrls.classList.add('hidden');
+        }
+
+        function closeLive() { document.getElementById('live-modal').classList.add('hidden'); loadBracket(); loadHome(); }
+
+        async function score(s1, s2) {
+            let sc1 = parseInt(document.getElementById('sc1').innerText) + s1;
+            let sc2 = parseInt(document.getElementById('sc2').innerText) + s2;
+            await fetch(`/api/matches/${CUR_MATCH}/score`, {method:'PUT', headers:ct(), body:JSON.stringify({t1:sc1, t2:sc2})});
+        }
+
+        async function finishMatch() {
+            if(!confirm("Kết thúc trận?")) return;
+            await fetch(`/api/matches/${CUR_MATCH}/finish`, {method:'POST', headers:ct()});
+            alert("Trận đấu đã kết thúc!");
+            closeLive();
+        }
+
+        // --- CHAT (GUEST CHECK) ---
+        function sendChat() {
+            if(!USER) {
+                alert("Bạn đang là Khách. Vui lòng Đăng nhập để bình luận!");
+                document.getElementById('live-modal').classList.add('hidden');
+                document.getElementById('view-login').classList.remove('hidden');
+                return;
+            }
+            const m = document.getElementById('chat-msg').value;
+            if(m) socket.emit('chat', {matchId: CUR_MATCH, username: USER.fullName, message: m});
+            document.getElementById('chat-msg').value = '';
+        }
+
+        // --- ADMIN ACTIONS ---
+        function ct() { return {'Content-Type':'application/json', 'Authorization':`Bearer ${TOKEN}`}; }
+        async function createSemis() { const tid = document.getElementById('tour-select').value; await fetch(`/api/tournaments/${tid}/create-semis`, {method:'POST', headers:ct()}); loadBracket(); }
+        async function createFinal() { const tid = document.getElementById('tour-select').value; await fetch(`/api/tournaments/${tid}/create-final`, {method:'POST', headers:ct()}); loadBracket(); }
+        async function closeTour() { 
+            const tid = document.getElementById('tour-select').value; 
+            if(confirm("Bế mạc giải này?")) {
+                await fetch(`/api/tournaments/${tid}`, {method:'PUT', headers:ct(), body:JSON.stringify({status:'FINISHED'})});
+                alert("Đã bế mạc giải!"); loadBracketData();
+            }
+        }
+        async function loadTourTable() {
+            const d = await (await fetch('/api/tournaments')).json();
+            const t = document.getElementById('tour-table'); t.innerHTML='<tr><th>Tên</th><th>TT</th><th>Xóa</th></tr>';
+            d.forEach(x => t.innerHTML+=`<tr><td>${x.name}</td><td>${x.status}</td><td><button class="btn btn-red" onclick="delTour('${x._id}')">X</button></td></tr>`);
+        }
+        async function delTour(id) { if(confirm("Xóa?")) { await fetch(`/api/tournaments/${id}`, {method:'DELETE', headers:ct()}); loadTourTable(); } }
+        async function createTour() { await fetch('/api/tournaments', {method:'POST', headers:ct(), body:JSON.stringify({name:document.getElementById('new-tour-name').value})}); loadTourTable(); }
+        async function createUser() { await fetch('/api/admin/users', {method:'POST', headers:ct(), body:JSON.stringify({username:document.getElementById('new-u').value, role:document.getElementById('new-r').value})}); alert("OK"); }
+
+        // SOCKET
+        socket.on('score_update', d => { document.getElementById('sc1').innerText=d.team1; document.getElementById('sc2').innerText=d.team2; });
+        socket.on('match_finished', () => { alert("Trận đấu vừa kết thúc!"); loadBracket(); });
+        socket.on('chat', d => { document.getElementById('chat-box').innerHTML += `<div><b>${d.username}:</b> ${d.message}</div>`; document.getElementById('chat-box').scrollTop = document.getElementById('chat-box').scrollHeight; });
+
+    </script>
+</body>
+</html>
